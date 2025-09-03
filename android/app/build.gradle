@@ -24,6 +24,7 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
+        coreLibraryDesugaringEnabled true
     }
 
     kotlinOptions {
@@ -63,7 +64,11 @@ flutter {
 
 dependencies {
     implementation 'androidx.multidex:multidex:2.0.1'
+    implementation "com.google.firebase:firebase-messaging:23.4.0" // أو أي إصدار عندك
+    implementation "androidx.core:core-ktx:1.10.1"
 
+    // أضف السطر ده
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
     // Firebase
     implementation platform('com.google.firebase:firebase-bom:34.1.0')
 }

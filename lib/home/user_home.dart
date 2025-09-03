@@ -9,6 +9,9 @@ import 'package:learnify/edit_profile/edit_profile.dart';
 import 'package:learnify/home/cubit/home_cubit.dart';
 import 'package:learnify/home/home_screen.dart';
 import 'package:flashy_tab_bar2/flashy_tab_bar2.dart';
+import 'package:learnify/notification/notification_screen.dart';
+
+import '../l10n/app_localizations.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -23,7 +26,7 @@ class _HomeState extends State<Home> {
     HomeScreen(),
     Container(),
     Container(),
-    AddCoursesScreen(),
+    NotificationScreen(),
     EditProfile(),
   ];
 
@@ -48,35 +51,39 @@ class _HomeState extends State<Home> {
               CupertinoIcons.house_fill,
               color: blueColor(),
             ),
-            title: Text('Home'),
+            title: Text(
+              AppLocalizations.of(context)!.home,
+            ),
           ),
           FlashyTabBarItem(
             icon: Icon(
               CupertinoIcons.arrow_down_to_line_alt,
               color: Colors.green,
             ),
-            title: Text('Enrolled'),
+            title: Text(AppLocalizations.of(context)!.already_enrolled),
           ),
           FlashyTabBarItem(
             icon: Icon(
               Icons.bookmark,
               color: Colors.yellow,
             ),
-            title: Text('Saved'),
+            title: Text(AppLocalizations.of(context)!.saved),
           ),
           FlashyTabBarItem(
             icon: Icon(
               Icons.notification_important,
               color: Colors.red,
             ),
-            title: Text('profile'),
+            title: Text(
+              AppLocalizations.of(context)!.profile,
+            ),
           ),
           FlashyTabBarItem(
             icon: Icon(
               Icons.person_4,
               color: Colors.black,
             ),
-            title: Text('profile'),
+            title: Text(AppLocalizations.of(context)!.profile),
           ),
         ],
       ),
@@ -96,7 +103,7 @@ class _HomeState extends State<Home> {
                   courses: cubit.getEnrolledCourses(),
                   categories:
                       cubit.specificCourseCategory(cubit.getEnrolledCourses()),
-                  screenName: 'Enrolled',
+                  screenName: AppLocalizations.of(context)!.already_enrolled,
                   isBack: false,
                 )
               : _selectedIndex == 2
@@ -104,7 +111,7 @@ class _HomeState extends State<Home> {
                       courses: cubit.getCoursesById(),
                       categories:
                           cubit.specificCourseCategory(cubit.getCoursesById()),
-                      screenName: 'Saved Courses',
+                      screenName: AppLocalizations.of(context)!.saved,
                       isBack: false,
                     )
                   : tabItems[_selectedIndex],

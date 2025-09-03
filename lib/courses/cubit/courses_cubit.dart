@@ -1,9 +1,12 @@
 import 'package:bloc/bloc.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:learnify/Helpers/hive_helper.dart';
 import 'package:learnify/home/cubit/home_cubit.dart';
 import 'package:learnify/home/models/courses_model.dart';
 import 'package:learnify/widgets/qr_viewer.dart';
+
+import '../../Helpers/dio_helper.dart';
 
 part 'courses_state.dart';
 
@@ -24,12 +27,12 @@ class CoursesCubit extends Cubit<CoursesState> {
   void changeCat({required String cat, required List<CoursesModel> courses}) {
     emit(CoursesLoading());
     try {
-      final filteredCourses = homeCubit.getCoursesByCategory(cat, courses: courses);
+      final filteredCourses =
+          homeCubit.getCoursesByCategory(cat, courses: courses);
       _currentCourses = filteredCourses;
       emit(CoursesSuccess(courses: filteredCourses, selectedCategory: cat));
     } catch (e) {
       emit(CoursesFailed());
-      Get.snackbar('Error', 'Failed to filter courses');
     }
   }
 
@@ -37,7 +40,6 @@ class CoursesCubit extends Cubit<CoursesState> {
     emit(CoursesLoading());
     try {
       if (await HiveHelper.isSaved(id)) {
-        Get.snackbar('Warning', 'Course already saved');
         emit(CoursesSuccess(courses: _currentCourses));
       } else {
         await HiveHelper.setSavedCourses(id);
@@ -45,7 +47,6 @@ class CoursesCubit extends Cubit<CoursesState> {
       }
     } catch (e) {
       emit(CoursesFailed());
-      Get.snackbar('Error', 'Failed to save course: $e');
     }
   }
 
@@ -56,18 +57,46 @@ class CoursesCubit extends Cubit<CoursesState> {
       emit(CoursesSuccess(courses: _currentCourses));
     } catch (e) {
       emit(CoursesFailed());
-      Get.snackbar('Error', 'Failed to unsave course: $e');
     }
   }
 
-  Future<void> setEnrolled({
-    required String userId,
-    required int courseId,
-    required int points,
-  }) async {
+  Future<void> setEnrolled(
+      {required String userId,
+      required int courseId,
+      required int points,
+      required bool isCode,
+      String? code}) async {
     emit(CoursesLoading());
+
+    if (isCode) {
+      if (code == null || code.isEmpty) {
+        emit(CoursesFailed());
+        return;
+      }
+
+      try {
+        final response =
+            await DioHelper.postData(path: 'rpc/enroll_with_qr', body: {
+          'p_qr_code': code,
+          'p_user_id': userId,
+          'p_course_id': courseId,
+        });
+        final status = response.statusCode ?? 0;
+        final isSuccess = status >= 200 && status < 300;
+
+        if (isSuccess) {
+          await HiveHelper.setEnrolledCourses(enrolledcourse: courseId);
+          emit(CoursesSuccess());
+        } else {
+          emit(CoursesFailed());
+        }
+      } catch (e) {
+        emit(CoursesFailed());
+      }
+      return;
+    }
     Get.to(
-          () => QrViewer(
+      () => QrViewer(
         points: points,
         courseId: courseId,
         userId: userId,
@@ -76,7 +105,6 @@ class CoursesCubit extends Cubit<CoursesState> {
             emit(CoursesSuccess(courses: _currentCourses));
           } else {
             emit(CoursesFailed());
-            Get.snackbar('Error', 'Failed to enroll in course');
           }
         },
       ),

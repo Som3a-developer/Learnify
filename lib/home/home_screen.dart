@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:learnify/Helpers/hive_helper.dart';
+import 'package:learnify/auth/publishers.dart';
 import 'package:learnify/courses/course_details.dart';
 import 'package:learnify/courses/popular_courses.dart';
+import 'package:learnify/edit_profile/edit_profile.dart';
 import 'package:learnify/home/cubit/home_cubit.dart';
 import 'package:learnify/home/models/courses_model.dart';
 import 'package:learnify/widgets/texts.dart';
@@ -11,6 +13,7 @@ import 'package:learnify/const.dart';
 import 'package:learnify/widgets/custom_search_bar.dart';
 import 'package:learnify/widgets/warp_indicator.dart';
 import '../courses/categories.dart';
+import '../l10n/app_localizations.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -22,268 +25,307 @@ class HomeScreen extends StatelessWidget {
     final height = size.height;
     final cubit = context.read<HomeCubit>();
 
-    List<String> categories =  cubit.allCategories;
-     List<String> publishers = cubit.allPublishers;
-     List<CoursesModel> courses =cubit.model;
+    List<String> categories = cubit.allCategories;
+    List<String> publishers = cubit.allPublishers;
+    List<CoursesModel> courses = cubit.model;
 
     return BlocConsumer<HomeCubit, HomeState>(
       listener: (context, state) async {
-        categories =  cubit.allCategories;
-      publishers = cubit.allPublishers;
-       courses =cubit.model;
+        categories = cubit.allCategories;
+        publishers = cubit.allPublishers;
+        courses = cubit.model;
+        if (state is HomeGetDataError) {
+          Get.snackbar(
+            AppLocalizations.of(context)!.error,
+            AppLocalizations.of(context)!.bad_connection,
+          );
+        }
       },
       builder: (context, state) {
         return state is HomeLoading
             ? const Center(child: CircularProgressIndicator())
-            : Scaffold(
-                backgroundColor: Colors.white,
-                appBar: AppBar(
-                  elevation: 0,
-                  backgroundColor: Colors.white,
-                  toolbarHeight: width * 0.2,
-                  title: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      boldtexts('Hi, ${HiveHelper.getUserName()}'),
-                      const SizedBox(height: 4),
-                      normaltexts(
-                          'What Would you like to learn Today? Search Below.'),
-                    ],
-                  ),
-                  actions: [
-                    Padding(
-                      padding: EdgeInsets.all(width * 0.03),
-                      child: CircleAvatar(
-                        radius: width * 0.05,
-                        backgroundColor: Colors.grey.shade200,
-                        child: GestureDetector(
-                          child: const Icon(Icons.person, color: Colors.black),
-                          onTap: () async {
-                            await cubit.signout();
-                          },
-                        ),
+            : _homeScreen(width, cubit, state, context, height, categories,
+                courses, publishers);
+      },
+    );
+  }
+
+  Scaffold _homeScreen(
+      double width,
+      HomeCubit cubit,
+      HomeState state,
+      BuildContext context,
+      double height,
+      List<String> categories,
+      List<CoursesModel> courses,
+      List<String> publishers) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: _buildAppBar(width, context),
+      body: WarpIndicator(
+        starsCount: 25,
+        skyColor: Colors.transparent,
+        starColorGetter: (index) => blueColor(),
+        onRefresh: () async {
+          await cubit.getData(refresh: true);
+        },
+        child: GestureDetector(
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: width * 0.05),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: width * 0.03),
+                CustomSearchBar(
+                  width: width,
+                  controller: cubit.searchController,
+                  onChanged: cubit.performSearch,
+                  onSubmitted: cubit.performSearch,
+                  onClear: cubit.clearSearch,
+                ),
+                SizedBox(height: width * 0.05),
+                if (cubit.isSearching) ...[
+                  Text(
+                      '"${AppLocalizations.of(context)!.search_for}" "${cubit.searchQuery}"',
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.bold)),
+                  SizedBox(height: width * 0.03),
+                  if (cubit.searchResults.isEmpty)
+                    Center(
+                      child: Column(
+                        children: [
+                          const Icon(Icons.search_off,
+                              size: 50, color: Colors.grey),
+                          const SizedBox(height: 10),
+                          Text(
+                            AppLocalizations.of(context)!.search_failed,
+                          ),
+                        ],
                       ),
                     )
-                  ],
-                ),
-                body: WarpIndicator(
-                  starsCount: 25,
-                  skyColor: Colors.transparent,
-                  starColorGetter: (index) => blueColor(),
-                  onRefresh: () async {
-                    await cubit.getData(refresh: true);
-                  },
-                  child: state is HomeGetDataError
-                      ? Center(child: boldtexts("Please refresh"))
-                      : GestureDetector(
-                          onTap: () => FocusScope.of(context).unfocus(),
-                          child: SingleChildScrollView(
-                            padding:
-                                EdgeInsets.symmetric(horizontal: width * 0.05),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(height: width * 0.03),
-                                CustomSearchBar(
-                                  width: width,
-                                  controller: cubit.searchController,
-                                  onChanged: cubit.performSearch,
-                                  onSubmitted: cubit.performSearch,
-                                  onClear: cubit.clearSearch,
+                  else
+                    Column(
+                      children: cubit.searchResults
+                          .take(4)
+                          .map((course) => Padding(
+                                padding: EdgeInsets.only(bottom: width * 0.03),
+                                child: GestureDetector(
+                                  onTap: () {
+                                    Get.to(() => CourseDetails(course: course));
+                                  },
+                                  child: courseCard(
+                                    title: course.title!,
+                                    category: course.category!,
+                                    points: course.points!,
+                                    width: width,
+                                    height: height,
+                                  ),
                                 ),
-                                SizedBox(height: width * 0.05),
-                                if (cubit.isSearching) ...[
-                                  Text(
-                                      'Search Results for "${cubit.searchQuery}"',
-                                      style: const TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold)),
-                                  SizedBox(height: width * 0.03),
-                                  if (cubit.searchResults.isEmpty)
-                                    Center(
-                                      child: Column(
-                                        children: [
-                                          const Icon(Icons.search_off,
-                                              size: 50, color: Colors.grey),
-                                          const SizedBox(height: 10),
-                                          const Text('No courses found'),
-                                        ],
-                                      ),
-                                    )
-                                  else
-                                    Column(
-                                      children: cubit.searchResults
-                                          .take(4)
-                                          .map((course) => Padding(
-                                                padding: EdgeInsets.only(
-                                                    bottom: width * 0.03),
-                                                child: GestureDetector(
-                                                  onTap: () {
-                                                    Get.to(() => CourseDetails(
-                                                        course: course));
-                                                  },
-                                                  child: courseCard(
-                                                    title: course.title!,
-                                                    category: course.category!,
-                                                    points: course.points!,
-                                                    width: width,
-                                                    height: height,
-                                                  ),
-                                                ),
-                                              ))
-                                          .toList(),
-                                    ),
-                                  SizedBox(height: width * 0.06),
-                                ] else ...[
-                                  Container(
-                                    width: double.infinity,
-                                    padding: EdgeInsets.all(width * 0.04),
-                                    decoration: BoxDecoration(
-                                      color: blueColor(),
-                                      borderRadius:
-                                          BorderRadius.circular(width * 0.05),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        boldtexts('25% OFF',
-                                            color: Colors.white),
-                                        SizedBox(height: width * 0.015),
-                                        normaltexts("Today's Special",
-                                            color: Colors.white),
-                                        SizedBox(height: width * 0.015),
-                                        normaltexts(
-                                            'Get a Discount for Every Course Order only valid for Today!',
-                                            color: Colors.white),
-                                      ],
-                                    ),
-                                  ),
-                                  SizedBox(height: width * 0.06),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      boldtexts('Categories'),
-                                      GestureDetector(
-                                        child: Text('See All',
-                                            style:
-                                                TextStyle(color: blueColor())),
-                                        onTap: () => Get.to(() => Categories(
-                                            allCategories: categories)),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(height: width * 0.03),
-                                  SizedBox(
-                                    height: 40,
-                                    child: ListView.builder(
-                                      scrollDirection: Axis.horizontal,
-                                      itemCount: categories.length,
-                                      itemBuilder: (context, index) {
-                                        final cat = categories[index];
-                                        return Padding(
-                                          padding: EdgeInsets.only(
-                                              right: width * 0.02),
-                                          child: GestureDetector(
-                                              onTap: () {
-                                                Get.to(PopularCourses(
-                                                  isBack: true,
-                                                    categories: [cat],
-                                                    courses: cubit
-                                                        .getCoursesByCategory(
-                                                            cat), screenName: cat,));
-                                              },
-                                              child:
-                                                  categoryChip(cat, context)),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                  SizedBox(height: width * 0.06),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      boldtexts('Popular Courses'),
-                                      GestureDetector(
-                                        child: Text('See All',
-                                            style:
-                                                TextStyle(color: blueColor())),
-                                        onTap: () =>
-                                            Get.to(() => PopularCourses(
-                                                  categories: categories,
-                                                  courses: courses, screenName: "All Courses", isBack: true,
-                                                )),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(height: width * 0.03),
-                                  SizedBox(
-                                    height: height * 0.25,
-                                    child: ListView.builder(
-                                      shrinkWrap: true,
-                                      scrollDirection: Axis.horizontal,
-                                      itemCount: courses.take(4).length,
-                                      itemBuilder: (context, index) {
-                                        final CoursesModel course =
-                                            courses[index];
-                                        return Padding(
-                                          padding: EdgeInsets.only(
-                                              right: width * 0.03),
-                                          child: GestureDetector(
-                                            onTap: () => Get.to(() =>
-                                                CourseDetails(course: course)),
-                                            child: courseCard(
-                                              title: course.title ?? "-",
-                                              category: course.category ?? "-",
-                                              points: course.points ?? 0,
-                                              width: width,
-                                              height: height,
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                  SizedBox(height: width * 0.06),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      boldtexts('Mentors'),
-                                      Text('See All',
-                                          style: TextStyle(color: blueColor())),
-                                    ],
-                                  ),
-                                  SizedBox(height: width * 0.03),
-                                  SizedBox(
-                                    height: width * 0.3,
-                                    child: ListView.builder(
-                                      shrinkWrap: true,
-                                      itemExtent: width * 0.2,
-                                      scrollDirection: Axis.horizontal,
-                                      itemCount: publishers.length,
-                                      itemBuilder: (context, index) {
-                                        final course = publishers;
-                                        return Padding(
-                                          padding: EdgeInsets.only(
-                                              right: width * 0.03),
-                                          child: mentorAvatar(
-                                              course[index], width),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                  SizedBox(height: width * 0.06),
-                                ],
-                              ],
+                              ))
+                          .toList(),
+                    ),
+                  SizedBox(height: width * 0.06),
+                ] else ...[
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(width * 0.04),
+                    decoration: BoxDecoration(
+                      color: blueColor(),
+                      borderRadius: BorderRadius.circular(width * 0.05),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        boldtexts(AppLocalizations.of(context)!.percent,
+                            color: Colors.white),
+                        SizedBox(height: width * 0.015),
+                        normaltexts(AppLocalizations.of(context)!.special,
+                            color: Colors.white),
+                        SizedBox(height: width * 0.015),
+                        normaltexts(AppLocalizations.of(context)!.discount,
+                            color: Colors.white),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: width * 0.06),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      boldtexts(
+                        AppLocalizations.of(context)!.category,
+                      ),
+                      GestureDetector(
+                        child: Text(AppLocalizations.of(context)!.see_all,
+                            style: TextStyle(color: blueColor())),
+                        onTap: () =>
+                            Get.to(() => Categories(allCategories: categories)),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: width * 0.03),
+                  SizedBox(
+                    height: 40,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: categories.length,
+                      itemBuilder: (context, index) {
+                        final cat = categories[index];
+                        return Padding(
+                          padding: EdgeInsets.only(right: width * 0.02),
+                          child: GestureDetector(
+                              onTap: () {
+                                Get.to(() => PopularCourses(
+                                      isBack: true,
+                                      categories: [cat],
+                                      courses: cubit.getCoursesByCategory(cat),
+                                      screenName: cat,
+                                    ));
+                              },
+                              child: categoryChip(cat, context)),
+                        );
+                      },
+                    ),
+                  ),
+                  SizedBox(height: width * 0.06),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      boldtexts(
+                        AppLocalizations.of(context)!.courses,
+                      ),
+                      GestureDetector(
+                        child: Text(AppLocalizations.of(context)!.see_all,
+                            style: TextStyle(color: blueColor())),
+                        onTap: () => Get.to(() => PopularCourses(
+                              categories: categories,
+                              courses: courses,
+                              screenName: AppLocalizations.of(context)!.courses,
+                              isBack: true,
+                            )),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: width * 0.03),
+                  SizedBox(
+                    height: height * 0.25,
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      scrollDirection: Axis.horizontal,
+                      itemCount: courses.take(4).length,
+                      itemBuilder: (context, index) {
+                        final CoursesModel course = courses[index];
+                        return Padding(
+                          padding: EdgeInsets.only(right: width * 0.03),
+                          child: GestureDetector(
+                            onTap: () =>
+                                Get.to(() => CourseDetails(course: course)),
+                            child: courseCard(
+                              title: course.title ?? "-",
+                              category: course.category ?? "-",
+                              points: course.points ?? 0,
+                              width: width,
+                              height: height,
                             ),
                           ),
+                        );
+                      },
+                    ),
+                  ),
+                  SizedBox(height: width * 0.06),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      boldtexts(AppLocalizations.of(context)!.publisher),
+                      GestureDetector(
+                        onTap: () {
+                          Get.to(
+                            () => Publishers(
+                              allPublishers: cubit.allPublishers,
+                              width: width,
+                            ),
+                          );
+                        },
+                        child: Text(
+                          AppLocalizations.of(context)!.see_all,
+                          style: TextStyle(
+                            color: blueColor(),
+                          ),
                         ),
-                ),
-              );
-      },
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: width * 0.03),
+                  SizedBox(
+                    height: width * 0.3,
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemExtent: width * 0.2,
+                      scrollDirection: Axis.horizontal,
+                      itemCount: publishers.length,
+                      itemBuilder: (context, index) {
+                        return InkWell(
+                          onTap: () {
+                            Get.to(
+                              () => PopularCourses(
+                                categories: [publishers[index]],
+                                courses: cubit.getCoursesByPublisher(
+                                  publishers[index],
+                                ),
+                                screenName: publishers[index],
+                                isBack: true,
+                              ),
+                            );
+                          },
+                          child: Padding(
+                            padding: EdgeInsets.only(right: width * 0.03),
+                            child: mentorAvatar(publishers[index], width),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  SizedBox(height: width * 0.06),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  AppBar _buildAppBar(double width, BuildContext context) {
+    return AppBar(
+      elevation: 0,
+      backgroundColor: Colors.white,
+      toolbarHeight: width * 0.2,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          boldtexts(
+              '${AppLocalizations.of(context)!.hi}, ${HiveHelper.getUserName()}'),
+          const SizedBox(height: 4),
+          normaltexts(
+            AppLocalizations.of(context)!.search_message,
+          ),
+        ],
+      ),
+      actions: [
+        Padding(
+          padding: EdgeInsets.all(width * 0.03),
+          child: CircleAvatar(
+            radius: width * 0.05,
+            backgroundColor: Colors.grey.shade200,
+            child: GestureDetector(
+              child: const Icon(Icons.person, color: Colors.black),
+              onTap: () async {
+                Get.to(() => EditProfile());
+              },
+            ),
+          ),
+        )
+      ],
     );
   }
 

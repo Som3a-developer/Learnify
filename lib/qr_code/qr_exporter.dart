@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart'; // هنا الحل
+import 'package:barcode/barcode.dart';
 
 import '../Helpers/dio_helper.dart';
 import '../Helpers/hive_helper.dart';
@@ -18,23 +21,7 @@ class _QRGeneratorPageState extends State<QRGeneratorPage> {
   final TextEditingController _countController = TextEditingController();
   final TextEditingController _pointsController = TextEditingController();
   bool isLoading = false;
-
-  Future<String> getDownloadPath() async {
-    try {
-      Directory? directory;
-      if (Platform.isAndroid) {
-        directory = Directory("/storage/emulated/0/Download");
-        if (!await directory.exists()) {
-          directory = await getExternalStorageDirectory();
-        }
-      } else {
-        directory = await getApplicationDocumentsDirectory();
-      }
-      return directory!.path;
-    } catch (e) {
-      return (await getApplicationDocumentsDirectory()).path;
-    }
-  }
+  String? lastFilePath; // نخزن آخر ملف اتولد
 
   Future<void> generateFiles(int count, int point) async {
     setState(() => isLoading = true);
@@ -44,10 +31,15 @@ class _QRGeneratorPageState extends State<QRGeneratorPage> {
       final finish = start + count;
 
       for (int i = start; i < finish; i++) {
+        // تخزين في الباكند
         await DioHelper.postData(path: "qr", body: {"qr": i});
         data.add({"qr": i});
       }
-      await HiveHelper.setQrCounter(qr: finish) ;
+
+      // تحديث العداد المحلي
+      await HiveHelper.setQrCounter(qr: finish);
+
+      // توليد PDF
       await exportToPDF(data, point);
     } catch (e) {
       if (mounted) {
@@ -56,9 +48,7 @@ class _QRGeneratorPageState extends State<QRGeneratorPage> {
         );
       }
     } finally {
-      if (mounted) {
-        setState(() => isLoading = false);
-      }
+      if (mounted) setState(() => isLoading = false);
     }
   }
 
@@ -82,8 +72,8 @@ class _QRGeneratorPageState extends State<QRGeneratorPage> {
                       pw.Text("Points: $points"),
                       pw.SizedBox(height: 5),
                       pw.BarcodeWidget(
+                        barcode: Barcode.qrCode(),
                         data: "myqr/$points/${row['qr']}",
-                        barcode: pw.Barcode.qrCode(),
                         width: 100,
                         height: 100,
                       ),
@@ -95,10 +85,12 @@ class _QRGeneratorPageState extends State<QRGeneratorPage> {
         ),
       );
 
-      final downloadPath = await getDownloadPath();
-      final filePath = "$downloadPath/qr_codes.pdf";
+      final dir = await getApplicationDocumentsDirectory();
+      final filePath = "${dir.path}/qr_codes.pdf";
       final file = File(filePath);
       await file.writeAsBytes(await pdf.save());
+
+      setState(() => lastFilePath = filePath);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -114,46 +106,63 @@ class _QRGeneratorPageState extends State<QRGeneratorPage> {
     }
   }
 
+  void sharePDF() {
+    if (lastFilePath != null) {
+      Share.shareXFiles([XFile(lastFilePath!)], text: "ملف QR Codes");
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("❌ مفيش ملف PDF متولد لسه")),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("QR Generator")),
+      appBar: AppBar(title: const Text("QR Generator")),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            TextField(
-              controller: _countController,
-              decoration: InputDecoration(labelText: "ادخل عدد QR"),
-              keyboardType: TextInputType.number,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _countController,
+                    decoration: const InputDecoration(labelText: "ادخل عدد QR"),
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: _pointsController,
+                    decoration: const InputDecoration(labelText: "ادخل points"),
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: () {
+                      final count = int.tryParse(_countController.text) ?? 0;
+                      final point = int.tryParse(_pointsController.text) ?? 0;
+                      if (count > 0 && point > 0) {
+                        generateFiles(count, point);
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content:
+                                Text("❌ ادخل قيم صحيحة للـ count والـ points"),
+                          ),
+                        );
+                      }
+                    },
+                    child: const Text("توليد PDF"),
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: sharePDF,
+                    child: const Text("مشاركة PDF"),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _pointsController,
-              decoration: InputDecoration(labelText: "ادخل points"),
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () {
-                final count = int.tryParse(_countController.text) ?? 0;
-                final point = int.tryParse(_pointsController.text) ?? 0;
-                if (count > 0 && point > 0) {
-                  generateFiles(count, point);
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text("❌ ادخل قيم صحيحة للـ count والـ points")),
-                  );
-                }
-              },
-              child: const Text("توليد PDF"),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

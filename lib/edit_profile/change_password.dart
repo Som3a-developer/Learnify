@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../l10n/app_localizations.dart';
 
 class ChangePassword extends StatelessWidget {
   ChangePassword({super.key});
@@ -35,7 +36,9 @@ class ChangePassword extends StatelessWidget {
                       Get.back();
                     },
                   ),
-                  title: boldtexts('Fill Your Profile'),
+                  title: boldtexts(
+                    AppLocalizations.of(context)!.fill_profile,
+                  ),
                 ),
                 body: SafeArea(
                   child: SingleChildScrollView(
@@ -45,41 +48,43 @@ class ChangePassword extends StatelessWidget {
                       child: Column(
                         spacing: context.height * 0.02,
                         children: [
-                          boldtexts("Old Password"),
+                          boldtexts(AppLocalizations.of(context)!.old_pass),
                           CustomTextfield(
                             isPassword: true,
                             prefixIcon: Icon(CupertinoIcons.lock),
-                            text: "old Password",
+                            text: AppLocalizations.of(context)!.old_pass,
                             controller: _oldPasswordController,
                             validator: (val) {
                               if (val!.length < 6) {
-                                return "Password should be more than 6 letters";
+                                return AppLocalizations.of(context)!.invalid;
                               }
                               return null;
                             },
                           ),
-                          boldtexts("new Password"),
+                          boldtexts(AppLocalizations.of(context)!.new_pass),
                           CustomTextfield(
                             isPassword: true,
                             prefixIcon: Icon(CupertinoIcons.lock),
-                            text: "New Password",
+                            text: AppLocalizations.of(context)!.new_pass,
                             controller: _newPasswordController,
                             validator: (val) {
                               if (val!.length < 6) {
-                                return "Password should be more than 6 letters";
+                                return AppLocalizations.of(context)!.invalid;
                               }
                               return null;
                             },
                           ),
-                          boldtexts("New Password again"),
+                          boldtexts(
+                            "${AppLocalizations.of(context)!.new_pass}${AppLocalizations.of(context)!.again}",
+                          ),
                           CustomTextfield(
                             isPassword: true,
                             prefixIcon: Icon(CupertinoIcons.lock),
-                            text: "New Password",
+                            text: AppLocalizations.of(context)!.new_pass,
                             controller: _newAgainPasswordController,
                             validator: (val) {
                               if (val!.length < 6) {
-                                return "Password should be more than 6 letters";
+                                return AppLocalizations.of(context)!.invalid;
                               }
                               return null;
                             },
@@ -96,15 +101,15 @@ class ChangePassword extends StatelessWidget {
                                 Get.back();
                               } else {
                                 Get.snackbar(
-                                  "Check new password",
-                                  "RE write your password",
+                                  AppLocalizations.of(context)!.error,
+                                  AppLocalizations.of(context)!.wrong_pass,
                                   backgroundColor: Colors.red,
                                 );
                               }
                             },
                             child: signButton(
                               h: context.height,
-                              text: "Change Password",
+                              text: AppLocalizations.of(context)!.change_pass,
                             ),
                           ),
                         ],

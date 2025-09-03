@@ -7,12 +7,15 @@ import 'package:learnify/Helpers/dio_helper.dart';
 import 'package:learnify/Helpers/hive_helper.dart';
 import 'package:learnify/auth/fill_profile.dart';
 import 'package:learnify/auth/not_verified.dart';
-import 'package:learnify/home/Home.dart';
+import 'package:learnify/home/admin_home.dart';
+import 'package:learnify/home/user_home.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../auth/login_screen.dart';
+import '../l10n/app_localizations.dart';
 
+@pragma('vm:entry-point')
 class FirebaseAuthHelper {
   static final _auth = FirebaseAuth.instance;
   static final _firestore = FirebaseFirestore.instance;
@@ -28,9 +31,6 @@ class FirebaseAuthHelper {
       await credential.user!.sendEmailVerification();
       await HiveHelper.setToken(credential.user!.uid);
       await HiveHelper.setUser(email: credential.user!.email);
-
-      Get.snackbar("Email Verification", "Please verify your account.",
-          backgroundColor: Colors.green, colorText: Colors.white);
 
       Get.to(
           () => FillProfile(
@@ -62,18 +62,29 @@ class FirebaseAuthHelper {
       'phone': phone,
       'createdAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+    final existingUser = await DioHelper.getData(path: "users?user_id=eq.$uid");
 
-    await DioHelper.postData(
-      path: "users",
-      body: {
-        "user_name": name,
-        "phone": phone,
-        "user_id": uid,
-        "email": _auth.currentUser!.email,
-        "last_login": DateTime.now().toString()
-      },
-      prefer: "resolution=merge-duplicates",
-    );
+    if (existingUser.data.isEmpty) {
+      await DioHelper.postData(
+        path: "users",
+        body: {
+          "user_name": name,
+          "phone": phone,
+          "user_id": uid,
+          "email": _auth.currentUser!.email,
+          "last_login": DateTime.now().toIso8601String(),
+        },
+      );
+    } else {
+      await DioHelper.patchData(
+        path: "users?user_id=eq.$uid",
+        body: {
+          "user_name": name,
+          "phone": phone,
+          "last_login": DateTime.now().toIso8601String(),
+        },
+      );
+    }
   }
 
   static Future<void> getUserData() async {
@@ -98,14 +109,10 @@ class FirebaseAuthHelper {
         email: user['email'],
         name: user['user_name'],
         phone: user['phone'],
+        isAdmin: user['is_admin'],
       );
     } else {
       Get.offAll(LoginScreen());
-      Get.snackbar(
-        "Failed",
-        "bad connection",
-        backgroundColor: Colors.red,
-      );
     }
   }
 
@@ -128,6 +135,12 @@ class FirebaseAuthHelper {
               duration: const Duration(seconds: 1));
         } else {
           await getUserData();
+          final is_admin = HiveHelper.checkIsAdmin();
+          if (is_admin ?? false) {
+            Get.offAll(
+              () => AdminHome(),
+            );
+          }
           Get.offAll(() => Home(),
               transition: Transition.native,
               duration: const Duration(seconds: 1));
@@ -135,8 +148,6 @@ class FirebaseAuthHelper {
 
         return credential;
       } else {
-        Get.snackbar("Email Verification", "Please verify your account.",
-            backgroundColor: Colors.green, colorText: Colors.white);
         Get.offAll(() => NotVerifiedScreen(),
             transition: Transition.native,
             duration: const Duration(seconds: 1));
@@ -158,17 +169,15 @@ class FirebaseAuthHelper {
     }
   }
 
-  static Future<void> resendVerificationEmail() async {
+  static Future<void> resendVerificationEmail(BuildContext context) async {
     try {
       await _auth.currentUser!.sendEmailVerification();
-      Get.snackbar("Email Sent", "Verification email has been sent.",
-          backgroundColor: Colors.green, colorText: Colors.white);
     } catch (e) {
-      _showError("Failed to send verification email: $e");
+      _showError("${AppLocalizations.of(context)!.error_message} $e");
     }
   }
 
-  static Future<void> signOutUser() async {
+  static Future<void> signOutUser(BuildContext context) async {
     try {
       final GoogleSignIn googleSignIn = GoogleSignIn();
       await FirebaseAuth.instance.signOut();
@@ -177,10 +186,12 @@ class FirebaseAuthHelper {
         await googleSignIn.disconnect();
       }
       Get.offAll(() => LoginScreen());
-      Get.snackbar("Sign Out", "You have been signed out.",
+      Get.snackbar(AppLocalizations.of(context)!.sign_out,
+          AppLocalizations.of(context)!.signout_message,
           backgroundColor: Colors.green, colorText: Colors.white);
     } catch (e) {
-      Get.snackbar("Sign Out", " There is a problem.",
+      Get.snackbar(AppLocalizations.of(context)!.sign_out,
+          AppLocalizations.of(context)!.signout_failed,
           backgroundColor: Colors.red, colorText: Colors.white);
     }
   }
@@ -190,7 +201,7 @@ class FirebaseAuthHelper {
     return !doc.exists;
   }
 
-  static Future<void> signInWithGoogle() async {
+  static Future<void> signInWithGoogle(BuildContext context) async {
     try {
       final googleUser = await GoogleSignIn().signIn();
       if (googleUser == null) return;
@@ -209,7 +220,8 @@ class FirebaseAuthHelper {
         await HiveHelper.setToken(userCredential.user!.uid);
 
         if (firstTime) {
-          Get.snackbar("Let's get you in", "Fill your profile.",
+          Get.snackbar(AppLocalizations.of(context)!.sign_in,
+              AppLocalizations.of(context)!.fill_profile,
               backgroundColor: Colors.green, colorText: Colors.white);
           Get.offAll(
               () => FillProfile(
@@ -220,8 +232,16 @@ class FirebaseAuthHelper {
         } else {
           await getUserData();
 
-          Get.snackbar("Welcome", "Google sign-in succeeded.",
+          Get.snackbar(AppLocalizations.of(context)!.welcome,
+              AppLocalizations.of(context)!.welcome_message,
               backgroundColor: Colors.green, colorText: Colors.white);
+          if (HiveHelper.checkIsAdmin() ?? false) {
+            Get.offAll(() => AdminHome(),
+                transition: Transition.native,
+                duration: const Duration(seconds: 1));
+            return;
+          }
+
           Get.offAll(() => Home(),
               transition: Transition.native,
               duration: const Duration(seconds: 1));
@@ -249,6 +269,7 @@ class FirebaseAuthHelper {
   }
 
   static Future<void> deleteAccount({
+    required BuildContext context,
     String? email,
     String? password,
   }) async {
@@ -315,10 +336,13 @@ class FirebaseAuthHelper {
       await user.delete();
 
       // ✅ Sign out
-      await signOutUser();
+      await signOutUser(context);
 
-      Get.snackbar("Deleted", "Account deleted successfully",
-          backgroundColor: Colors.green, colorText: Colors.white);
+      HiveHelper.clearCourses();
+      HiveHelper.clearEnrolledCourses();
+      HiveHelper.clearNotifications();
+      HiveHelper.clearToken();
+      HiveHelper.clearUser();
     } on FirebaseAuthException catch (e) {
       if (e.code == 'wrong-password') {
         throw Exception("Wrong password");

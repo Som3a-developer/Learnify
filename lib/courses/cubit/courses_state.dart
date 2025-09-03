@@ -7,10 +7,10 @@ class CoursesInitial extends CoursesState {}
 class CoursesLoading extends CoursesState {}
 
 class CoursesSuccess extends CoursesState {
-  final List<CoursesModel> courses;
+  final List<CoursesModel>? courses;
   final String? selectedCategory;
 
-  CoursesSuccess({required this.courses, this.selectedCategory});
+  CoursesSuccess({this.courses, this.selectedCategory});
 }
 
 class CoursesFailed extends CoursesState {}

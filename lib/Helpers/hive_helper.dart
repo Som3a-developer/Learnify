@@ -1,15 +1,54 @@
 import 'package:hive/hive.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../notification/model/notification_model.dart';
+
 /// Manages all local storage operations using Hive
 /// Handles user data, courses cache and onboarding state
+
 class HiveHelper {
   static const onboardingBox = "ONBOARDING_BOX";
   static const userBox = "USER_BOX";
   static const coursesBox = "COURSES_BOX";
   static const enrolledCoursesBox = "ENROLLED_COURSES";
   static const savedCoursesBox = "SAVED_COURSES";
-  static const qrCounterBox="QR_COUNTER";
+  static const qrCounterBox = "QR_COUNTER";
+  static const allUSersBox = "ALL_USERS";
+  static const KEY_BOX_APP_LANGUAGE = "KEY_BOX_APP_LANGUAGE";
+  static const notificationsBox = "notifications";
+
+  static Future<void> saveNotification({
+    required String title,
+    required String body,
+  }) async {
+    try {
+      final box = await Hive.openBox<NotificationModel>(notificationsBox);
+      final notification = NotificationModel(
+        title: title,
+        body: body,
+        date: DateTime.now(),
+      );
+      await box.add(notification);
+    } catch (e) {
+      throw Exception('Failed to save notification: ${e.toString()}');
+    }
+  }
+
+  static List<NotificationModel> getNotifications() {
+    try {
+      return Hive.box<NotificationModel>(notificationsBox).values.toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  static Future<void> clearNotifications() async {
+    try {
+      await Hive.box<NotificationModel>(notificationsBox).clear();
+    } catch (e) {
+      throw Exception('Failed to clear notifications: ${e.toString()}');
+    }
+  }
 
   /// Sets onboarding completion flag
   static Future<void> setValueInOnboardingBox() async {
@@ -55,6 +94,7 @@ class HiveHelper {
     String? name,
     String? email,
     String? phone,
+    bool? isAdmin,
   }) async {
     try {
       final box = await Hive.openBox(userBox);
@@ -62,6 +102,7 @@ class HiveHelper {
         "name": name,
         "email": email,
         "phone": phone,
+        "is_admin": isAdmin,
       });
     } catch (e) {
       throw Exception('Failed to set user data: ${e.toString()}');
@@ -76,6 +117,22 @@ class HiveHelper {
       await Hive.box(HiveHelper.coursesBox).put(
         "courses",
         courses!.map((e) => Map<String, dynamic>.from(e)).toList(),
+      );
+    } catch (e) {
+      throw Exception('Failed to set courses: ${e.toString()}');
+    }
+  }
+
+  static Future<void> setAllUsers({
+    List<Map<String, dynamic>>? users,
+  }) async {
+    if (users == null || users.isEmpty) {
+      return;
+    }
+    try {
+      await Hive.box(HiveHelper.allUSersBox).put(
+        "users",
+        users!.map((e) => Map<String, dynamic>.from(e)).toList(),
       );
     } catch (e) {
       throw Exception('Failed to set courses: ${e.toString()}');
@@ -112,7 +169,6 @@ class HiveHelper {
     int? enrolledcourse,
   }) async {
     try {
-
       // جلب البيانات وتحويلها لأرقام لو كانت Strings
       List<dynamic> stored =
           Hive.box(HiveHelper.enrolledCoursesBox).get("enrolledcourses") ?? [];
@@ -148,11 +204,11 @@ class HiveHelper {
     }
   }
 
-/// Set qrCounter
-    static Future<void> setQrCounter({int? qr})async{
-    try{
+  /// Set qrCounter
+  static Future<void> setQrCounter({int? qr}) async {
+    try {
       await Hive.box(HiveHelper.qrCounterBox).put("qr", qr);
-    }catch(e){
+    } catch (e) {
       throw Exception('Failed to set qr: ${e.toString()}');
     }
   }
@@ -161,6 +217,32 @@ class HiveHelper {
   static String? getUserName() {
     try {
       return Hive.box(userBox).get("name");
+    } catch (e) {
+      return null;
+    }
+  }
+
+  static bool? checkIsAdmin() {
+    try {
+      return Hive.box(userBox).get("is_admin");
+    } catch (e) {
+      return null;
+    }
+  }
+
+  static Future<void> setLanguage(String? langCode) async {
+    try {
+      await Hive.box(KEY_BOX_APP_LANGUAGE).put(KEY_BOX_APP_LANGUAGE, langCode);
+    } catch (e) {
+      throw Exception("Failed to set language: ${e.toString()}");
+    }
+  }
+
+  static String? getLanguage() {
+    try {
+      final value =
+          Hive.box(KEY_BOX_APP_LANGUAGE).get(KEY_BOX_APP_LANGUAGE) as String?;
+      return value;
     } catch (e) {
       return null;
     }
@@ -189,6 +271,23 @@ class HiveHelper {
     try {
       final box = Hive.box(coursesBox);
       final rawList = box.get("courses");
+      if (rawList == null || rawList is! List) return [];
+
+      return rawList
+          .whereType<Map>()
+          .map((e) => e.map(
+                (key, value) => MapEntry(key.toString(), value),
+              ))
+          .toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  static List<Map<String, dynamic>> getAllUsers() {
+    try {
+      final box = Hive.box(HiveHelper.allUSersBox);
+      final rawList = box.get("users");
       if (rawList == null || rawList is! List) return [];
 
       return rawList
@@ -255,9 +354,11 @@ class HiveHelper {
     }
     return false;
   }
-static Future<int> getQrCounter()async{
-    return await Hive.box(HiveHelper.qrCounterBox).get("qr")??7;
-}
+
+  static Future<int> getQrCounter() async {
+    return await Hive.box(HiveHelper.qrCounterBox).get("qr") ?? 7;
+  }
+
   /// Clears all user data from local storage
   static void clearUser() {
     try {
@@ -285,9 +386,9 @@ static Future<int> getQrCounter()async{
     }
   }
 
-  static Future<void> clearEnrolledCourses() async{
+  static Future<void> clearEnrolledCourses() async {
     try {
-    await  Hive.box(enrolledCoursesBox).clear();
+      await Hive.box(enrolledCoursesBox).clear();
     } catch (e) {
       throw Exception('Failed to clear courses: ${e.toString()}');
     }

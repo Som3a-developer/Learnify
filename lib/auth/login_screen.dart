@@ -7,6 +7,7 @@ import 'package:learnify/widgets/texts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
+import '../l10n/app_localizations.dart';
 
 class LoginScreen extends StatelessWidget {
   LoginScreen({super.key});
@@ -16,6 +17,7 @@ class LoginScreen extends StatelessWidget {
   final _passwordController = TextEditingController();
 
   final _formKey = GlobalKey<FormState>();
+
   @override
   Widget build(BuildContext context) {
     final w = context.width;
@@ -33,126 +35,130 @@ class LoginScreen extends StatelessWidget {
           builder: (context, state) {
             return state is LoginLoading
                 ? Center(child: CircularProgressIndicator())
-                : SingleChildScrollView(
-                    child: Padding(
-                      padding: EdgeInsets.all(padding(w)),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          spacing: h * 0.02,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              height: h * 0.12,
-                            ),
-                            GestureDetector(
-                              onTap: () {
-                                cubit.googleSignIn();
-                              },
-                              child: Center(
-                                child: Image.asset(
-                                  "${img}LOGO.png",
-                                ),
-                              ),
-                            ),
-                            boldtexts("Let's sign you in.!"),
-                            normaltexts(
-                                "Login your Account to Continue your allCourses"),
-                            CustomTextfield(
-                              text: "Email",
-                              controller: _emailController,
-                              validator: (val) {
-                                final bool emailValid = RegExp(
-                                        r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+")
-                                    .hasMatch(val!);
-                                if (!emailValid) {
-                                  return "This field should be a valid email";
-                                }
-                                return null;
-                              },
-                            ),
-                            CustomTextfield(
-                              text: "Password",
-                              isPassword: true,
-                              controller: _passwordController,
-                              validator: (val) {
-                                if (val!.length < 6) {
-                                  return "Password should be more than 6 letters";
-                                }
-                                return null;
-                              },
-                            ),
-                            Row(
-                              children: [
-                                Spacer(),
-                                InkWell(
-                                  onTap: () {
-                                    FirebaseAuthHelper()
-                                        .forgetPassword(_emailController.text);
-                                  },
-                                  child: boldtexts(
-                                    "Forgot Password?",
-                                  ),
-                                ),
-                              ],
-                            ),
-                            GestureDetector(
-                              onTap: () async {
-                                if (_formKey.currentState!.validate()) {
-                                  await cubit.login(
-                                    context: context,
-                                    email: _emailController.text,
-                                    password: _passwordController.text,
-                                  );
-                                }
-                              },
-                              child: signButton(
-                                h: h,
-                                text: "Login",
-                              ),
-                            ),
-                            Center(
-                              child: normaltexts(
-                                "Or Continue with",
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () {
-                                cubit.googleSignIn();
-                              },
-                              child: Center(
-                                child: googleIcon(context),
-                              ),
-                            ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                normaltexts("Don't have an Account?"),
-                                GestureDetector(
-                                  onTap: () {
-                                    //remove the previous screen from the stack except the first one
+                : _loginScreen(w, h, cubit, context);
+          },
+        ),
+      ),
+    );
+  }
 
-                                    Get.off(() => SignUpScreen());
-                                  },
-                                  child: Text(
-                                    " Sign UP",
-                                    style: TextStyle(
-                                      decoration: TextDecoration.underline,
-                                      decorationColor: blueColor(),
-                                      color: blueColor(),
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                )
-                              ],
-                            )
-                          ],
-                        ),
+  SingleChildScrollView _loginScreen(
+      double w, double h, LoginCubit cubit, BuildContext context) {
+    return SingleChildScrollView(
+      child: Padding(
+        padding: EdgeInsets.all(padding(w)),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            spacing: h * 0.02,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: h * 0.12,
+              ),
+              GestureDetector(
+                onTap: () {
+                  cubit.googleSignIn(context);
+                },
+                child: Center(
+                  child: Image.asset(
+                    "${img}LOGO.png",
+                  ),
+                ),
+              ),
+              boldtexts(AppLocalizations.of(context)!.sign_in),
+              normaltexts(AppLocalizations.of(context)!.login_message),
+              CustomTextfield(
+                text: AppLocalizations.of(context)!.email,
+                controller: _emailController,
+                validator: (val) {
+                  final bool emailValid = RegExp(
+                          r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+")
+                      .hasMatch(val!);
+                  if (!emailValid) {
+                    return AppLocalizations.of(context)!.invalid;
+                  }
+                  return null;
+                },
+              ),
+              CustomTextfield(
+                text: AppLocalizations.of(context)!.password,
+                isPassword: true,
+                controller: _passwordController,
+                validator: (val) {
+                  if (val!.length < 6) {
+                    return AppLocalizations.of(context)!.invalid;
+                  }
+                  return null;
+                },
+              ),
+              Row(
+                children: [
+                  Spacer(),
+                  InkWell(
+                    onTap: () {
+                      FirebaseAuthHelper()
+                          .forgetPassword(_emailController.text);
+                    },
+                    child: boldtexts(
+                      AppLocalizations.of(context)!.forget_password,
+                    ),
+                  ),
+                ],
+              ),
+              GestureDetector(
+                onTap: () async {
+                  if (_formKey.currentState!.validate()) {
+                    await cubit.login(
+                      context: context,
+                      email: _emailController.text,
+                      password: _passwordController.text,
+                    );
+                  }
+                },
+                child: signButton(
+                  h: h,
+                  text: AppLocalizations.of(context)!.login,
+                ),
+              ),
+              Center(
+                child: normaltexts(
+                  AppLocalizations.of(context)!.or_continue_with,
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  cubit.googleSignIn(context);
+                },
+                child: Center(
+                  child: googleIcon(context),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  normaltexts(AppLocalizations.of(context)!.no_account),
+                  GestureDetector(
+                    onTap: () {
+                      //remove the previous screen from the stack except the first one
+
+                      Get.off(() => SignUpScreen());
+                    },
+                    child: Text(
+                      AppLocalizations.of(context)!.sign_up,
+                      style: TextStyle(
+                        decoration: TextDecoration.underline,
+                        decorationColor: blueColor(),
+                        color: blueColor(),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
                       ),
                     ),
-                  );
-          },
+                  )
+                ],
+              )
+            ],
+          ),
         ),
       ),
     );

@@ -7,6 +7,8 @@ import 'package:learnify/firebase/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../l10n/app_localizations.dart';
+
 part 'login_state.dart';
 
 class LoginCubit extends Cubit<LoginState> {
@@ -37,7 +39,8 @@ class LoginCubit extends Cubit<LoginState> {
     }
   }
 
-  Future<void> fillProfile({
+  Future<void> fillProfile(
+    BuildContext context, {
     required String name,
     required String phone,
     required String token,
@@ -57,7 +60,9 @@ class LoginCubit extends Cubit<LoginState> {
 
       Get.offAll(() => LoginScreen());
     } else {
-      emit(LoginFailure("Please fill in all fields correctly."));
+      emit(LoginFailure(
+        AppLocalizations.of(context)!.error_message,
+      ));
     }
   }
 
@@ -80,14 +85,16 @@ class LoginCubit extends Cubit<LoginState> {
         emit(LoginFailure(e.toString()));
       }
     } else {
-      emit(LoginFailure("Please fill in all fields correctly."));
+      emit(LoginFailure(
+        AppLocalizations.of(context)!.error_message,
+      ));
     }
   }
 
-  Future<void> googleSignIn() async {
+  Future<void> googleSignIn(BuildContext context) async {
     emit(LoginLoading());
     try {
-      await FirebaseAuthHelper.signInWithGoogle();
+      await FirebaseAuthHelper.signInWithGoogle(context);
       emit(LoginSuccess());
     } catch (e) {
       emit(LoginFailure(e.toString()));

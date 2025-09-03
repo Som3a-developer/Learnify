@@ -6,6 +6,7 @@ import 'package:learnify/widgets/custom_textfield.dart';
 import 'package:learnify/widgets/texts.dart';
 import 'package:learnify/Helpers/dio_helper.dart';
 import 'package:learnify/Helpers/hive_helper.dart';
+import '../l10n/app_localizations.dart';
 
 class AddCoursesScreen extends StatelessWidget {
   const AddCoursesScreen({super.key});
@@ -46,7 +47,8 @@ class AddCoursesScreen extends StatelessWidget {
         );
         print("RESPONSE: $res");
         clear();
-        Get.snackbar("Success", "Course Added Successfully",
+        Get.snackbar(AppLocalizations.of(context)!.success,
+            AppLocalizations.of(context)!.success_message,
             backgroundColor: Colors.green, colorText: Colors.white);
       } catch (e) {
         Get.snackbar("Error", "Failed to add course: $e",
@@ -56,7 +58,7 @@ class AddCoursesScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: boldtexts("Add Courses"),
+        title: boldtexts(AppLocalizations.of(context)!.add_courses),
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -66,51 +68,54 @@ class AddCoursesScreen extends StatelessWidget {
             child: Column(
               spacing: h * .02,
               children: [
-                boldtexts("Enter Category"),
+                boldtexts(
+                  AppLocalizations.of(context)!.enter_category,
+                ),
                 CustomTextfield(
-                  text: "Category",
+                  text: AppLocalizations.of(context)!.category,
                   controller: categoryController,
                   prefixIcon: Icon(Icons.category),
                   validator: (value) => value == null || value.isEmpty
-                      ? "Category required"
+                      ? AppLocalizations.of(context)!.required
                       : null,
                 ),
-                boldtexts("Enter Title"),
+                boldtexts(AppLocalizations.of(context)!.enter_title),
                 CustomTextfield(
-                  text: "Title",
+                  text: AppLocalizations.of(context)!.title,
                   controller: titleController,
                   prefixIcon: Icon(Icons.title),
-                  validator: (value) =>
-                      value == null || value.isEmpty ? "Title required" : null,
+                  validator: (value) => value == null || value.isEmpty
+                      ? AppLocalizations.of(context)!.required
+                      : null,
                 ),
-                boldtexts("Enter price"),
+                boldtexts(AppLocalizations.of(context)!.enter_points),
                 CustomTextfield(
-                  text: "Price",
+                  text: AppLocalizations.of(context)!.points,
                   controller: priceController,
                   prefixIcon: Icon(Icons.money),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return "Price required";
+                      return AppLocalizations.of(context)!.required;
                     }
                     if (int.tryParse(value) == null) {
-                      return "Enter a valid number";
+                      return AppLocalizations.of(context)!.invalid;
                     }
                     return null;
                   },
                 ),
-                boldtexts("Enter URL"),
+                boldtexts(AppLocalizations.of(context)!.enter_url),
                 CustomTextfield(
-                  text: "URL",
+                  text: AppLocalizations.of(context)!.url,
                   controller: urlController,
                   prefixIcon: Icon(Icons.link_outlined),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return "URL required";
+                      return AppLocalizations.of(context)!.required;
                     }
                     final regex = RegExp(
                         r'^(http|https):\/\/([\w\-]+\.)+[\w\-]+(\/[\w\-./?%&=]*)?$');
                     if (!regex.hasMatch(value.trim())) {
-                      return "Enter a valid URL";
+                      return AppLocalizations.of(context)!.invalid;
                     }
                     return null;
                   },
@@ -119,7 +124,10 @@ class AddCoursesScreen extends StatelessWidget {
                   onTap: () async {
                     await addCourse();
                   },
-                  child: signButton(h: h, text: "Add Course"),
+                  child: signButton(
+                    h: h,
+                    text: AppLocalizations.of(context)!.add_courses,
+                  ),
                 )
               ],
             ),

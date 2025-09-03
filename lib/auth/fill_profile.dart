@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../l10n/app_localizations.dart';
 
 class FillProfile extends StatelessWidget {
   FillProfile({super.key, required this.token});
@@ -28,129 +29,139 @@ class FillProfile extends StatelessWidget {
         if (state is LoginSuccess) {
           Get.offAll(() => HomeScreen());
           Get.snackbar(
-            "Profile Updated",
-            "Your profile has been updated successfully.",
+            AppLocalizations.of(context)!.success,
+            AppLocalizations.of(context)!.success_message,
             backgroundColor: Colors.green.withOpacity(0.8),
           );
           await Future.delayed(Duration(seconds: 1));
           cubit.dispose(_nameController, _phoneController);
         } else if (state is LoginFailure) {
-          Get.snackbar('Login Failed', state.error);
+          Get.snackbar(
+            AppLocalizations.of(context)!.error,
+            AppLocalizations.of(context)!.error_message,
+          );
         }
       },
       builder: (context, state) {
         return state is LoginLoading
             ? Center(child: CircularProgressIndicator())
             : Scaffold(
-          resizeToAvoidBottomInset: true,
-          appBar: AppBar(
-            leading: IconButton(
-              icon: Icon(Icons.arrow_back),
-              onPressed: () {
-                Get.back();
-              },
-            ),
-            title: boldtexts('Fill Your Profile'),
-          ),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(padding(context.width)),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  spacing: context.height * 0.02,
-                  children: [
-                    Center(
-                      child: Stack(
-                        alignment: Alignment.bottomRight,
+                resizeToAvoidBottomInset: true,
+                appBar: AppBar(
+                  leading: IconButton(
+                    icon: Icon(Icons.arrow_back),
+                    onPressed: () {
+                      Get.back();
+                    },
+                  ),
+                  title: boldtexts(
+                    AppLocalizations.of(context)!.fill_profile,
+                  ),
+                ),
+                body: SafeArea(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(padding(context.width)),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        spacing: context.height * 0.02,
                         children: [
-                          Container(
-                            padding: EdgeInsets.only(
-                                top: context.width * 0.07),
-                            width: context.width * 0.25,
-                            height: context.width * 0.25,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.grey[200],
-                            ),
-                            child: Image.asset(
-                              "${img}profile.png",
-                              fit: BoxFit.contain,
-                            ),
+                          Center(
+                            child: _addPhoto(context),
+                          ),
+                          CustomTextfield(
+                            prefixIcon: Icon(CupertinoIcons.person),
+                            text: "Full Name",
+                            controller: _nameController,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return AppLocalizations.of(context)!.invalid;
+                              }
+                              return null;
+                            },
+                          ),
+                          CustomTextfield(
+                            text: FirebaseAuth.instance.currentUser?.email ??
+                                AppLocalizations.of(context)!.email,
+
+                            isEnabled:
+                                false, // Email is pre-filled and not editable
+                          ),
+                          CustomTextfield(
+                            prefixIcon: Icon(CupertinoIcons.phone),
+                            text: AppLocalizations.of(context)!.phone,
+                            controller: _phoneController,
+                            validator: (value) {
+                              if (value == null ||
+                                  value.isEmpty ||
+                                  value.length < 11) {
+                                return AppLocalizations.of(context)!.invalid;
+                              }
+                              return null;
+                            },
                           ),
                           GestureDetector(
-                            onTap: () {
-                              // Handle image upload
-                              Get.snackbar('Profile Picture',
-                                  'Change profile picture functionality not implemented yet.');
+                            onTap: () async {
+                              if (_formKey.currentState!.validate()) {
+                                await cubit.fillProfile(
+                                  context,
+                                  token: token,
+                                  name: _nameController.text,
+                                  phone: _phoneController.text,
+                                );
+                              }
                             },
-                            child: Container(
-                              padding: EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.green,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                CupertinoIcons.create,
-                                color: Colors.white,
-                                size: 15,
-                              ),
-                            ),
-                          )
+                            child: signButton(
+                                h: context.height,
+                                text: AppLocalizations.of(context)!.ccontinue),
+                          ),
                         ],
                       ),
                     ),
-                    CustomTextfield(
-                      prefixIcon: Icon(CupertinoIcons.person),
-                      text: "Full Name",
-                      controller: _nameController,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return "Please enter your full name";
-                        }
-                        return null;
-                      },
-                    ),
-                    CustomTextfield(
-                      text: FirebaseAuth.instance.currentUser?.email ??
-                          "Email",
-
-                      isEnabled:
-                      false, // Email is pre-filled and not editable
-                    ),
-                    CustomTextfield(
-                      prefixIcon: Icon(CupertinoIcons.phone),
-                      text: "Phone Number",
-                      controller: _phoneController,
-                      validator: (value) {
-                        if (value == null ||
-                            value.isEmpty ||
-                            value.length < 11) {
-                          return "Please enter a valid phone number";
-                        }
-                        return null;
-                      },
-                    ),
-                    GestureDetector(
-                      onTap: () async {
-                        if (_formKey.currentState!.validate()) {
-                          await cubit.fillProfile(
-                            token: token,
-                            name: _nameController.text,
-                            phone: _phoneController.text,
-                          );
-                        }
-                      },
-                      child:
-                      signButton(h: context.height, text: "Continue"),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+              );
+      },
+    );
+  }
+
+  Stack _addPhoto(BuildContext context) {
+    return Stack(
+      alignment: Alignment.bottomRight,
+      children: [
+        Container(
+          padding: EdgeInsets.only(top: context.width * 0.07),
+          width: context.width * 0.25,
+          height: context.width * 0.25,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.grey[200],
+          ),
+          child: Image.asset(
+            "${img}profile.png",
+            fit: BoxFit.contain,
+          ),
+        ),
+        GestureDetector(
+          onTap: () {
+            // Handle image upload
+            Get.snackbar('Profile Picture',
+                'Change profile picture functionality not implemented yet.');
+          },
+          child: Container(
+            padding: EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.green,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              CupertinoIcons.create,
+              color: Colors.white,
+              size: 15,
             ),
           ),
-        );
-      },
+        )
+      ],
     );
   }
 }

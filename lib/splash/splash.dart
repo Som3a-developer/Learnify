@@ -3,7 +3,8 @@ import 'package:learnify/Helpers/hive_helper.dart';
 import 'package:learnify/auth/fill_profile.dart';
 import 'package:learnify/auth/signup_screen.dart';
 import 'package:learnify/const.dart';
-import 'package:learnify/home/Home.dart';
+import 'package:learnify/home/admin_home.dart';
+import 'package:learnify/home/user_home.dart';
 import 'package:learnify/onboarding/onboarding_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -24,7 +25,9 @@ class _SplashState extends State<Splash> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(Duration(seconds: 2)).then((val) {
-        if (HiveHelper.checkOnBoardingValue()) {
+        if (HiveHelper.checkIsAdmin() == true) {
+          Get.offAll(() => AdminHome());
+        } else if (HiveHelper.checkOnBoardingValue()) {
           if (FirebaseAuth.instance.currentUser != null) {
             if (HiveHelper.getToken() != null) {
               Get.offAll(() => Home());

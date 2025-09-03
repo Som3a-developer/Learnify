@@ -12,3 +12,13 @@ final class ProfileEditingLoading extends ProfileState {}
 final class ProfileEditingSuccess extends ProfileState {}
 
 final class ProfileEditingFailure extends ProfileState {}
+
+final class ProfileDeletingLoading extends ProfileState {}
+
+final class ProfileDeletingSuccess extends ProfileState {}
+
+final class ProfileDeletingFailure extends ProfileState {
+  final String message;
+
+  ProfileDeletingFailure(this.message);
+}

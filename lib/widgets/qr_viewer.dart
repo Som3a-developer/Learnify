@@ -67,8 +67,7 @@ class _QrViewerState extends State<QrViewer> {
               ),
             ),
           ),
-        if (_isProcessing)
-          const Center(child: CircularProgressIndicator()),
+        if (_isProcessing) const Center(child: CircularProgressIndicator()),
       ],
     );
   }
@@ -135,9 +134,6 @@ class _QrViewerState extends State<QrViewer> {
         },
       );
 
-      debugPrint('Response Status: ${response.statusCode}');
-      debugPrint('Response Data: ${response.data}');
-
       final status = response.statusCode ?? 0;
       final isSuccess = status >= 200 && status < 300;
 
@@ -155,14 +151,12 @@ class _QrViewerState extends State<QrViewer> {
           duration: const Duration(seconds: 2),
         );
 
-        // رجّع النتيجة مرة واحدة وبعدين اقفل
         widget.onResult(true);
         if (mounted) Navigator.of(context).pop();
       } else {
         _showErrorAndReturn('Failed to enroll in course');
       }
-    } catch (e, s) {
-      debugPrint('Enroll error: $e\n$s');
+    } catch (e) {
       _showErrorAndReturn(_extractDioMessage(e));
     }
   }
@@ -171,7 +165,8 @@ class _QrViewerState extends State<QrViewer> {
     // يدعم Dio 4 و Dio 5
     if (e is DioException) {
       final data = e.response?.data;
-      if (data is Map && data['message'] is String) return data['message'] as String;
+      if (data is Map && data['message'] is String)
+        return data['message'] as String;
       if (data is Map && data['error_description'] is String) {
         return data['error_description'] as String;
       }
@@ -180,7 +175,8 @@ class _QrViewerState extends State<QrViewer> {
     }
     if (e is DioError) {
       final data = e.response?.data;
-      if (data is Map && data['message'] is String) return data['message'] as String;
+      if (data is Map && data['message'] is String)
+        return data['message'] as String;
       if (data is String && data.trim().isNotEmpty) return data.trim();
       return e.message ?? 'Server error';
     }

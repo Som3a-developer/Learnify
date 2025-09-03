@@ -1,10 +1,18 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:learnify/courses/course_details.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:learnify/courses/cubit/courses_cubit.dart';
+import 'package:learnify/courses/popular_courses.dart';
+import 'package:learnify/home/cubit/home_cubit.dart';
+import 'package:learnify/home/models/courses_model.dart';
+import '../l10n/app_localizations.dart';
 
 class Categories extends StatefulWidget {
   const Categories({required this.allCategories, super.key});
+
   final List allCategories;
+
   @override
   State<Categories> createState() => _CategoriesState();
 }
@@ -32,6 +40,7 @@ class _CategoriesState extends State<Categories> {
 
   @override
   Widget build(BuildContext context) {
+    final cubit = context.read<HomeCubit>();
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -43,8 +52,8 @@ class _CategoriesState extends State<Categories> {
             Get.back();
           },
         ),
-        title: const Text(
-          'All Categories',
+        title: Text(
+          AppLocalizations.of(context)!.all_category,
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: Colors.black,
@@ -61,7 +70,7 @@ class _CategoriesState extends State<Categories> {
                 controller: _searchController,
                 onChanged: _filterCategories,
                 decoration: InputDecoration(
-                  hintText: 'Search categories...',
+                  hintText: AppLocalizations.of(context)!.search_cat,
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
@@ -80,42 +89,62 @@ class _CategoriesState extends State<Categories> {
             ),
             Padding(
               padding: const EdgeInsets.all(16.0),
-              child: GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                ),
-                itemCount: filteredCategories.length,
-                itemBuilder: (context, index) {
-                  return GestureDetector(
-                    onTap: () {},
-                    child: Card(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.category,
-                              size: 50, color: Colors.blue),
-                          const SizedBox(height: 10),
-                          Text(
-                            filteredCategories[index],
-                            style: const TextStyle(fontSize: 16),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
+              child: _buildCategory(cubit: cubit),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  GridView _buildCategory({required HomeCubit cubit}) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+      ),
+      itemCount: filteredCategories.length,
+      itemBuilder: (context, index) {
+        return GestureDetector(
+          onTap: () {
+            String name = filteredCategories[index];
+            Get.to(
+              () => PopularCourses(
+                categories: [filteredCategories[index]],
+                courses: cubit.getCoursesByCategory(
+                  filteredCategories[index],
+                ),
+                screenName: name,
+                isBack: true,
+              ),
+            );
+          },
+          child: Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Icon(Icons.category, size: 50, color: Colors.blue),
+                  const SizedBox(height: 10),
+                  Text(
+                    filteredCategories[index],
+                    style: const TextStyle(fontSize: 16),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:learnify/widgets/texts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
+import '../l10n/app_localizations.dart';
 
 class SignUpScreen extends StatelessWidget {
   final _emailController = TextEditingController();
@@ -23,102 +24,114 @@ class SignUpScreen extends StatelessWidget {
       builder: (context, state) {
         return state is LoginLoading
             ? Center(child: CircularProgressIndicator())
-            : Scaffold(
-                body: GestureDetector(
-                  onTap: () {
-                    FocusScope.of(context)
-                        .unfocus(); // لإخفاء الكيبورد عند الضغط خارج الحقول
-                  },
-                  child: SingleChildScrollView(
-                    child: Padding(
-                      padding: EdgeInsets.all(padding(w)),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          spacing: h * 0.02,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              height: h * 0.12,
-                            ),
-                            Center(child: Image.asset("${img}LOGO.png")),
-                            boldtexts("Get Started.!"),
-                            normaltexts(
-                                "Create an Account to Continue your allCourses"),
-                            CustomTextfield(
-                              text: "Email",
-                              controller: _emailController,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return "Please enter your email";
-                                }
-                                return null;
-                              },
-                            ),
-                            CustomTextfield(
-                              text: "Password",
-                              isPassword: true,
-                              controller: _passwordController,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return "Please enter your password";
-                                }
-                                return null;
-                              },
-                            ),
-                            GestureDetector(
-                              onTap: () {
-                                if (_formKey.currentState!.validate()) {
-                                  cubit.signup(
-                                    context: context,
-                                    email: _emailController,
-                                    password: _passwordController,
-                                  );
-                                }
-                              },
-                              child: signButton(h: h, text: "Sign Up"),
-                            ),
-                            Center(
-                              child: normaltexts("Or Continue with"),
-                            ),
-                            GestureDetector(
-                              onTap: () {
-                                cubit.googleSignIn();
-                              },
-                              child: Center(
-                                child: googleIcon(context),
-                              ),
-                            ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                normaltexts("Already have an Account?"),
-                                GestureDetector(
-                                  onTap: () {
-                                    FocusScope.of(context).unfocus();
-                                    Get.off(() => LoginScreen());
-                                  },
-                                  child: Text(
-                                    " Sign In",
-                                    style: TextStyle(
-                                      decoration: TextDecoration.underline,
-                                      decorationColor: blueColor(),
-                                      color: blueColor(),
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                )
-                              ],
-                            )
-                          ],
-                        ),
-                      ),
+            : _signupScreen(context, w, h, cubit);
+      },
+    );
+  }
+
+  Scaffold _signupScreen(
+      BuildContext context, double w, double h, LoginCubit cubit) {
+    return Scaffold(
+      body: GestureDetector(
+        onTap: () {
+          FocusScope.of(context)
+              .unfocus(); // لإخفاء الكيبورد عند الضغط خارج الحقول
+        },
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.all(padding(w)),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                spacing: h * 0.02,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: h * 0.12,
+                  ),
+                  Center(child: Image.asset("${img}LOGO.png")),
+                  boldtexts(
+                    AppLocalizations.of(context)!.get_start,
+                  ),
+                  normaltexts(
+                    AppLocalizations.of(context)!.signup_message,
+                  ),
+                  CustomTextfield(
+                    text: AppLocalizations.of(context)!.email,
+                    controller: _emailController,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return AppLocalizations.of(context)!.required;
+                      }
+                      return null;
+                    },
+                  ),
+                  CustomTextfield(
+                    text: AppLocalizations.of(context)!.password,
+                    isPassword: true,
+                    controller: _passwordController,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return AppLocalizations.of(context)!.required;
+                      }
+                      return null;
+                    },
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      if (_formKey.currentState!.validate()) {
+                        cubit.signup(
+                          context: context,
+                          email: _emailController,
+                          password: _passwordController,
+                        );
+                      }
+                    },
+                    child: signButton(
+                      h: h,
+                      text: AppLocalizations.of(context)!.sign_up,
                     ),
                   ),
-                ),
-              );
-      },
+                  Center(
+                    child: normaltexts(
+                        AppLocalizations.of(context)!.or_continue_with),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      cubit.googleSignIn(context);
+                    },
+                    child: Center(
+                      child: googleIcon(context),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      normaltexts(AppLocalizations.of(context)!.have_account),
+                      GestureDetector(
+                        onTap: () {
+                          FocusScope.of(context).unfocus();
+                          Get.off(() => LoginScreen());
+                        },
+                        child: Text(
+                          AppLocalizations.of(context)!.sign_in,
+                          style: TextStyle(
+                            decoration: TextDecoration.underline,
+                            decorationColor: blueColor(),
+                            color: blueColor(),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                          ),
+                        ),
+                      )
+                    ],
+                  )
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

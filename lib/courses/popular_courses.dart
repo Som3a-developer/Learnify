@@ -40,21 +40,7 @@ class _PopularCoursesState extends State<PopularCourses> {
     final cubit = context.read<CoursesCubit>();
 
     return Scaffold(
-      appBar: AppBar(
-        leading: GestureDetector(
-          onTap: Get.back,
-          child: const Icon(Icons.arrow_back),
-        ),
-        title: Text('${widget.screenName}'),
-        actions: widget.isBack ?[
-          GestureDetector(
-            onTap: () =>
-                Get.to(() => Categories(allCategories: widget.categories)),
-            child: const Icon(Icons.search),
-          ),
-          SizedBox(width: w * 0.02),
-        ]:[],
-      ),
+      appBar: _buildAppBar(w),
       backgroundColor: Colors.white,
       body: SafeArea(
         child: BlocBuilder<CoursesCubit, CoursesState>(
@@ -67,32 +53,7 @@ class _PopularCoursesState extends State<PopularCourses> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: widget.categories.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        return GestureDetector(
-                          onTap: () {
-                            cubit.changeCat(
-                              cat: widget.categories[index],
-                              courses: widget.courses,
-                            );
-                          },
-                          child: categoryCard(
-                            index,
-                            state is CoursesSuccess &&
-                                    state.selectedCategory ==
-                                        widget.categories[index]
-                                ? index
-                                : -1,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                  _allCategories(cubit, state),
                   const SizedBox(height: 20),
                   if (state is CoursesLoading)
                     const Center(child: CircularProgressIndicator())
@@ -100,13 +61,14 @@ class _PopularCoursesState extends State<PopularCourses> {
                     ListView.separated(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: courseList.length,
+                      itemCount: courseList!.length,
                       separatorBuilder: (context, index) =>
                           const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         final data = courseList[index];
                         return GestureDetector(
-                          onTap: () => Get.to(CourseDetails(course: data)),
+                          onTap: () =>
+                              Get.to(() => CourseDetails(course: data)),
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
@@ -192,6 +154,56 @@ class _PopularCoursesState extends State<PopularCourses> {
           },
         ),
       ),
+    );
+  }
+
+  SizedBox _allCategories(CoursesCubit cubit, CoursesState state) {
+    return SizedBox(
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: widget.categories.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          return GestureDetector(
+            onTap: () {
+              cubit.changeCat(
+                cat: widget.categories[index],
+                courses: widget.courses,
+              );
+            },
+            child: categoryCard(
+              index,
+              state is CoursesSuccess &&
+                      state.selectedCategory == widget.categories[index]
+                  ? index
+                  : -1,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  AppBar _buildAppBar(double w) {
+    return AppBar(
+      leading: widget.isBack
+          ? GestureDetector(
+              onTap: Get.back,
+              child: const Icon(Icons.arrow_back),
+            )
+          : Container(),
+      title: Text('${widget.screenName}'),
+      actions: widget.isBack
+          ? [
+              GestureDetector(
+                onTap: () =>
+                    Get.to(() => Categories(allCategories: widget.categories)),
+                child: const Icon(Icons.search),
+              ),
+              SizedBox(width: w * 0.02),
+            ]
+          : [],
     );
   }
 

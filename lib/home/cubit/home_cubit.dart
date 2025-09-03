@@ -52,7 +52,6 @@ class HomeCubit extends Cubit<HomeState> {
       final saved = HiveHelper.getEnrolledCourses();
 
       if (saved == null || saved.isEmpty) {
-        Get.snackbar("Ooops..,", "No Enrolled Courses");
         return [];
       }
 
@@ -63,7 +62,6 @@ class HomeCubit extends Cubit<HomeState> {
 
       return enrolledCourses;
     } catch (e) {
-      Get.snackbar("Ooops..,", "No Enrolled Courses");
       return [];
     }
   }
@@ -73,7 +71,6 @@ class HomeCubit extends Cubit<HomeState> {
       final saved = HiveHelper.getSavedCourses();
 
       if (saved == null || saved.isEmpty) {
-        Get.snackbar("Ooops..,", "No Enrolled Courses");
         return [];
       }
 
@@ -84,7 +81,6 @@ class HomeCubit extends Cubit<HomeState> {
 
       return savedCourses;
     } catch (e) {
-      Get.snackbar("Ooops..,", "No Enrolled Courses");
       return [];
     }
   }
@@ -96,16 +92,6 @@ class HomeCubit extends Cubit<HomeState> {
       final coursePublisher = course.publisher?.toLowerCase() ?? '';
       return coursePublisher == lowerPublisher;
     }).toList();
-  }
-
-  Future<void> signout() async {
-    emit(HomeLoading());
-    await FirebaseAuthHelper.signOutUser();
-    await HiveHelper.setToken(null);
-    HiveHelper.clearEnrolledCourses();
-    HiveHelper.clearUser();
-    HiveHelper.clearCourses();
-    emit(HomeInitial());
   }
 
   Future<void> getData({bool refresh = false}) async {
@@ -124,7 +110,8 @@ class HomeCubit extends Cubit<HomeState> {
           (response.data as List).map((e) => CoursesModel.fromJson(e)).toList();
 
       await HiveHelper.setCourses(
-          courses: model.map((e) => CoursesModel().toJson(e)).toList());
+        courses: model.map((e) => e.toJson()).toList(),
+      );
 
       final categoriesResponse = await DioHelper.getData(
         path: "rpc/get_distinct_categories",
